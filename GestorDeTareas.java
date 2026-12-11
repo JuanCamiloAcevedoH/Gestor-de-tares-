@@ -1,24 +1,22 @@
-import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Scanner;
 
 public class GestorDeTareas {
 
     private static final Scanner sc = new Scanner(System.in);
-    private static final ArrayList<Tarea> listaTareas = new ArrayList<>();
-    private static final Map<String, Tarea> mapaTareas = new HashMap<>();
+    private static final Map<String, Tarea> mapaTareas = new LinkedHashMap<>();
     private static int acumuladorPrioridades = 0;
 
     public static void main(String[] args) {
-
         int opcion;
 
         do {
             mostrarMenu();
-            opcion = Integer.parseInt(sc.nextLine());
+            opcion = leerEntero("Seleccione una opción: ");
+
             switch (opcion) {
-                case 1 -> gregarTarea();
+                case 1 -> agregarTarea();
                 case 2 -> listarTareas();
                 case 3 -> buscarTarea();
                 case 4 -> eliminarTarea();
@@ -28,34 +26,54 @@ public class GestorDeTareas {
             }
         } while (opcion != 6);
 
+        sc.close();
     }
 
     public static void mostrarMenu() {
-        System.out.println("\n=== Menu de Tareas ===");
-        System.out.println("1. Agregar Tarea");
+        System.out.println("\n=== Menú de Tareas ===");
+        System.out.println("1. Agregar tarea");
         System.out.println("2. Listar tareas");
         System.out.println("3. Buscar tarea por ID");
         System.out.println("4. Eliminar tarea");
         System.out.println("5. Mostrar acumulador de prioridades");
         System.out.println("6. Salir");
-        System.out.print("Elige una opcion: ");
     }
 
+    private static int leerEntero(String mensaje) {
+        while (true) {
+            System.out.print(mensaje);
+            String entrada = sc.nextLine().trim();
 
-    private static void gregarTarea() {
-        System.out.print("ID de la tarea: ");
-        String id = sc.nextLine();
+            try {
+                return Integer.parseInt(entrada);
+            } catch (NumberFormatException e) {
+                System.out.println("Error: debe ingresar un número entero.");
+            }
+        }
+    }
+
+    private static String leerTextoNoVacio(String mensaje) {
+        while (true) {
+            System.out.print(mensaje);
+            String entrada = sc.nextLine().trim();
+
+            if (!entrada.isEmpty()) {
+                return entrada;
+            }
+            System.out.println("Error: el valor no puede estar vacío.");
+        }
+    }
+
+    private static void agregarTarea() {
+        String id = leerTextoNoVacio("ID de la tarea: ");
 
         if (mapaTareas.containsKey(id)) {
             System.out.println("Ya existe una tarea con ese ID. No se puede agregar.");
             return;
         }
 
-        System.out.print("Nombre de la tarea: ");
-        String nombre = sc.nextLine();
-
-        System.out.print("Ingrese la prioridad de la tarea (1-5): ");
-        int prioridad = Integer.parseInt(sc.nextLine());
+        String nombre = leerTextoNoVacio("Nombre de la tarea: ");
+        int prioridad = leerEntero("Ingrese la prioridad de la tarea (1-5): ");
 
         if (prioridad < 1 || prioridad > 5) {
             System.out.println("Prioridad inválida. Debe estar entre 1 y 5.");
@@ -63,14 +81,12 @@ public class GestorDeTareas {
         }
 
         Tarea nueva = new Tarea(nombre, prioridad);
-        listaTareas.add(nueva);
         mapaTareas.put(id, nueva);
         acumuladorPrioridades += prioridad;
 
-        System.out.println("Tarea agregada con exito: ");
-        System.out.println("Total de prioridades acumuladas: " + acumuladorPrioridades);
+        System.out.println("Tarea agregada con éxito.");
+        mostrarAcumulador();
     }
-
 
     public static void listarTareas() {
         if (mapaTareas.isEmpty()) {
@@ -79,129 +95,38 @@ public class GestorDeTareas {
         }
 
         System.out.println("\n=== Tareas Registradas ===");
-        for (Map.Entry<String, Tarea> entrada : mapaTareas.entrySet()) {
-            System.out.println("ID: " + entrada.getKey() + " - ");
-            entrada.getValue().ejecutar(); // Polimorfismo
-        }
+        mapaTareas.forEach((id, tarea) -> {
+            System.out.print("ID: " + id + " - ");
+            tarea.ejecutar();
+        });
     }
 
-
     private static void buscarTarea() {
-        System.out.print("Ingrese el ID de la tarea a buscar: ");
-        String id = sc.nextLine();
+        String id = leerTextoNoVacio("Ingrese el ID de la tarea a buscar: ");
+        Tarea tarea = mapaTareas.get(id);
 
-        Tarea t = mapaTareas.get(id);
-        if (t != null) {
-            System.out.println("Tarea encontrada: ");
-            t.ejecutar(); // Polimorfismo
+        if (tarea != null) {
+            System.out.println("Tarea encontrada:");
+            tarea.ejecutar();
         } else {
             System.out.println("No se encontró ninguna tarea con ese ID.");
         }
     }
 
     private static void eliminarTarea() {
-        System.out.print("Ingrese el ID de la tarea a eliminar: ");
-        String id = sc.nextLine();
-
+        String id = leerTextoNoVacio("Ingrese el ID de la tarea a eliminar: ");
         Tarea eliminada = mapaTareas.remove(id);
+
         if (eliminada != null) {
-            listaTareas.remove(eliminada);
             acumuladorPrioridades -= eliminada.getPrioridad();
-            System.out.println("Tarea eliminada con exito.");
-            System.out.println("Total de prioridades acumuladas: " + acumuladorPrioridades);
+            System.out.println("Tarea eliminada con éxito.");
+            mostrarAcumulador();
         } else {
             System.out.println("No se encontró ninguna tarea con ese ID.");
         }
     }
 
-
     private static void mostrarAcumulador() {
         System.out.println("Total de prioridades acumuladas: " + acumuladorPrioridades);
     }
-
-
 }
-
-
-
-
-
-
-
-
-
-
-
-/*
-    public static int leerOpcion(Scanner sc) {
-        System.out.print("Elige una opcion: ");
-        return sc.nextInt();
-    }
-
-    public static Resultado ejecutarOpcion(int opcion, Scanner sc, int totalPrioridad, Actividad ultimaTarea) {
-
-        sc.nextLine(); // Limpiar el salto de línea después de leer con nextInt()
-
-        switch (opcion) {
-            case 1:
-                Resultado agregado = agregarTarea(sc, totalPrioridad);
-                if (agregado.getUltimaTarea() == null) {
-                    agregado = new Resultado(agregado.getTotalPrioridad(), ultimaTarea);
-                }
-                return agregado;
-            case 2:
-                if (ultimaTarea != null) {
-                    ultimaTarea.ejecutar(); // Polimorfismo
-                } else {
-                    System.out.println("Aun no hay tareas registradas.");
-                }
-                break;
-            case 3:
-                System.out.println("¡Hasta luego!");
-                break;
-            default:
-                System.out.println("Opcion invalida. Intente de nuevo.");
-        }
-
-        return new Resultado(totalPrioridad, ultimaTarea);
-    }
-
-    public static Resultado agregarTarea(Scanner sc, int totalPrioridad) {
-        System.out.print("Nombre de la tarea: ");
-        String nombre = sc.nextLine();
-
-        System.out.print("Ingrese la prioridad de la tarea (1-5): ");
-        int prioridad = sc.nextInt();
-        sc.nextLine(); // Limpiar el salto de línea
-
-        if (prioridad >= 1 && prioridad <= 5) {
-            totalPrioridad += prioridad;
-            Actividad nueva = new Tarea(nombre, prioridad);
-            System.out.println("Tarea agregada: " + nueva.getNombre());
-            System.out.println("Prioridad total acumulada: " + totalPrioridad);
-            return new Resultado(totalPrioridad, nueva);
-        }
-
-        System.out.println("Prioridad inválida. Debe estar entre 1 y 5.");
-        return new Resultado(totalPrioridad, null);
-    }
-
-    // Clase auxiliar para devolver múltiples valores
-    public static class Resultado {
-        private final int totalPrioridad;
-        private final Actividad ultimaTarea;
-
-        public Resultado(int totalPrioridad, Actividad ultimaTarea) {
-            this.totalPrioridad = totalPrioridad;
-            this.ultimaTarea = ultimaTarea;
-        }
-
-        public int getTotalPrioridad() {
-            return totalPrioridad;
-        }
-
-        public Actividad getUltimaTarea() {
-            return ultimaTarea;
-        }
-    }
-*/
